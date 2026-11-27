@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Mayank Sundriyal Brand Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one left-aligned game console column. HUD, pixel scene, RPG dialogue box with choices. Single committed theme (dusk). */
+:root{
+  --night:#14173a;      /* page */
+  --indigo:#262b63;     /* panels */
+  --ink:#1b1f4b;        /* text on paper, borders */
+  --paper:#fdf3d8;      /* dialogue box */
+  --marigold:#ffb627;   /* accent, selection */
+  --blue:#2f5fd0;       /* the CV's blue */
+  --coral:#ef5d7a;
+  --mint:#6fd3b0;
+  --display:"Press Start 2P","Courier New",monospace;
+  --body:"Pixelify Sans","Trebuchet MS",Verdana,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--night);
+  background-image:radial-gradient(#262b63 1px,transparent 1px);
+  background-size:8px 8px;
+  color:var(--paper);
+  font-family:var(--body);
+  font-size:20px;
+  line-height:1.35;
+  padding:20px 16px 40px;
+}
+.console{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+
+/* HUD */
+.hud{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:flex-end}
+.hud h1{font-family:var(--display);font-size:clamp(15px,3.4vw,24px);line-height:1.4;margin:0;color:var(--marigold);text-shadow:3px 3px 0 var(--blue);text-wrap:balance}
+.hud p{margin:6px 0 0;font-size:18px;color:var(--paper)}
+.xp{min-width:200px}
+.xp-label{font-size:17px;display:flex;justify-content:space-between;gap:12px}
+.xp-bar{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin-top:4px;padding:3px;background:var(--ink);border:3px solid var(--paper)}
+.xp-bar i{height:10px;background:#3a3f7a}
+.xp-bar i.on{background:var(--mint)}
+
+/* Scene */
+.scene{position:relative;border:4px solid var(--paper);background:var(--ink);box-shadow:6px 6px 0 var(--blue)}
+canvas{display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated;image-rendering:crisp-edges}
+.tag{position:absolute;top:8px;font-size:16px;background:var(--ink);color:var(--paper);padding:2px 8px;border:2px solid var(--paper)}
+.tag:empty{display:none}
+#tagL{left:8px}
+#tagR{right:8px}
+
+/* Dialogue */
+.dialogue{background:var(--paper);color:var(--ink);border:4px solid var(--ink);outline:4px solid var(--paper);margin:4px;padding:16px 18px 18px;display:flex;flex-direction:column;gap:12px}
+.who{align-self:flex-start;line-height:1.6;font-family:var(--display);font-size:11px;background:var(--ink);color:var(--marigold);padding:6px 8px}
+#text{margin:0;max-width:62ch;min-height:2.7em;cursor:default}
+#list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;max-width:66ch}
+#list:empty{display:none}
+#list li{padding-left:22px;position:relative}
+#list li::before{content:"";position:absolute;left:2px;top:.45em;width:10px;height:10px;background:var(--coral);box-shadow:2px 2px 0 var(--ink)}
+#list.chips{flex-direction:row;flex-wrap:wrap;gap:8px}
+#list.chips li{padding:2px 10px;border:3px solid var(--ink);background:#fff;font-size:18px}
+#list.chips li::before{display:none}
+.contact{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0;font-size:20px}
+.contact dt{font-weight:600}
+.contact dd{margin:0;overflow-wrap:anywhere}
+.contact a{color:var(--blue)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.copy{font:inherit;font-size:18px;background:var(--marigold);color:var(--ink);border:3px solid var(--ink);padding:2px 12px;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+.copy:active{transform:translate(3px,3px);box-shadow:none}
+#copied{font-size:17px}
+
+.choices{display:flex;flex-direction:column;gap:6px;border-top:3px dashed var(--ink);padding-top:12px}
+.choices button{font:inherit;text-align:left;background:transparent;color:var(--ink);border:3px solid transparent;padding:4px 10px 4px 8px;cursor:pointer;display:flex;gap:10px;align-items:baseline}
+.choices kbd{font-family:var(--display);font-size:10px;background:var(--ink);color:var(--paper);padding:4px 5px;flex:none}
+.choices button:hover,.choices button:focus-visible{background:var(--marigold);border-color:var(--ink);outline:none;box-shadow:3px 3px 0 var(--ink)}
+.choices button:hover kbd,.choices button:focus-visible kbd{background:var(--coral)}
+.help{margin:0;font-size:16px;color:#b9bdf0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:480px){body{font-size:18px}.dialogue{padding:12px}}
+</style>
+</head>
+<body>
+<main class="console">
+  <header class="hud">
+    <div>
+      <h1>Mayank Sundriyal</h1>
+      <p>Brand strategy, strategic marketing, social media management</p>
+    </div>
+    <div class="xp" aria-label="Exploration progress">
+      <div class="xp-label"><span>Explored</span><span id="xpText">0 of 12</span></div>
+      <div class="xp-bar" id="xpBar" aria-hidden="true"></div>
+    </div>
+  </header>
+
+  <div class="scene">
+    <canvas id="cv" width="192" height="108" role="img" aria-label="Pixel art scene"></canvas>
+    <span class="tag" id="tagL"></span>
+    <span class="tag" id="tagR"></span>
+  </div>
+
+  <section class="dialogue" aria-label="Dialogue">
+    <span class="who" id="who">Mayank</span>
+    <p id="text" aria-hidden="true"></p>
+    <p class="sr" id="live" aria-live="polite"></p>
+    <ul id="list"></ul>
+    <div id="extra"></div>
+    <div class="choices" id="choices"></div>
+  </section>
+  <p class="help">Click a choice, or press its number. Arrow keys move, Enter selects.</p>
+</main>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- Story ---------- */
+var levels=[
+ {id:"L1",scene:"karuna",org:"Karuna The Compassion",role:"Digital Marketing",when:"Sep 2020 to Feb 2021",where:"New Delhi",
+  intro:"Case file 1. Karuna The Compassion, New Delhi. My first quest: turning a cause into digital narratives and a strategy for action.",
+  log:["Promoted the brand mission through compelling digital narratives.","Managed social media campaigns.","Developed strategies to promote social action and drive community involvement."]},
+ {id:"L2",scene:"womaniya",org:"Yo Womaniya",role:"Social Media Manager",when:"May 2021 to Jun 2021",where:"Delhi",
+  intro:"Case file 2. Yo Womaniya, Delhi. I owned the content plan and the hashtag strategy for the handle.",
+  log:["Managed the Yo Womaniya social media handle, planning content and hashtags.","Curated content calendars and defined hashtag strategies.","Researched and evaluated the latest trends to measure social media activity."]},
+ {id:"L3",scene:"airport",org:"Adani Airport Holdings Ltd",role:"Marketing and Public Relations",when:"Mar 2023 to Jul 2023",where:"Guwahati, Assam",
+  intro:"Case file 3. Adani Airport Holdings, Guwahati. Marketing and public relations: 360° brand strategy across digital, print, OOH and broadcast.",
+  log:["Developed 360° integrated marketing strategies combining digital, print, OOH and broadcast for unified brand communication.","Used audience insights and behavioural analysis to align campaigns with consumer needs.","Ensured consistent brand messaging across all consumer touchpoints.","Created content and TVCs to enhance brand perception and service awareness."]},
+ {id:"L4",scene:"newsroom",org:"Jagran New Media",role:"Social Media Executive",when:"Oct 2023 to Jun 2025",where:"Noida",
+  intro:"Case file 4. Jagran New Media, Noida. Brand voice, audience analysis and competitor tracking, every single day.",
+  log:["Increased platform reach and engagement by analysing user behaviour and campaign performance.","Monitored competitor activity to find new branding and engagement strategies.","Collaborated with editorial and creative teams to keep a consistent brand tone across all assets.","Crafted and scheduled daily content aligned with brand voice and current trends."]},
+ {id:"L5",scene:"afaqs",org:"afaqs!",role:"Senior Social Media Executive",when:"Jul 2025 to present",where:"Noida",
+  intro:"Case file 5, still open. afaqs!, Noida. I build client-centric branded campaigns and lead organic and paid marketing.",
+  log:["Develop client-centric branded content and promotional campaigns aligned with strategic business goals.","Analyse campaign performance and consumer insights to optimise ROI and content effectiveness.","Work closely with editorial and creative teams to maintain a strong, consistent brand identity.","Track industry trends and competitor strategies to identify growth opportunities.","Lead organic and paid marketing campaigns across afaqs! platforms to strengthen brand visibility and audience engagement."]}
+];
+
+var N={};
+var MAP={label:"Back to the map",to:"hub"};
+var TALK={label:"Start a conversation",to:"contact"};
+
+N.start={scene:"hub",who:"Mayank Sundriyal",
+ text:"I'm Mayank, a marketing professional exploring the intersection of brand strategy, consumer behaviour, storytelling and technology. This is my little corner of the internet, where strategy meets creativity and curiosity drives everything. Who's playing?",
+ choices:[{label:"A recruiter",role:"recruiter",to:"hub"},{label:"Just exploring",to:"garden"}]};
+
+N.garden={scene:"cricket",who:"Captain",tagL:"The garden",text:"Koi garden mein nahi ghumega!",
+ choices:[{label:"Go back to home",to:"start"},{label:"Okay, okay. I'm a recruiter",role:"recruiter",to:"hub"}]};
+
+N.hub={scene:"holes",who:"A little less résumé, a little more me.",tagL:"The map",
+ text:function(s){
+  if(s.seen.size>=TOTAL.length)return "You've cleared every level. Achievement unlocked: completionist.";
+  return "From classrooms to campaigns, professional milestones to personal interests, there's a little bit of everything that makes me, well, me. Go ahead, pick a rabbit hole!";},
+ choices:[{label:"Level 1: Visit the training grounds",to:"edu"},{label:"Level 2: Play the career quests",to:"career"},{label:"Level 3: Open the skill inventory",to:"skills"},{label:"Final level: Start a conversation",to:"contact"}]};
+
+N.career={scene:"office",outfit:"suit",who:"Mayank",tagL:"The corner office",
+ text:"Five case files, closed in order. Suit up and open the first one.",
+ choices:[{label:"Open case 1: Karuna The Compassion",to:"L1"},MAP]};
+
+levels.forEach(function(L,i){
+  var next=levels[i+1];
+  var onward=next?{label:"Next case: "+next.org,to:next.id}:{label:"Level 3: Open the skill inventory",to:"skills"};
+  N[L.id]={scene:L.scene,outfit:"suit",who:L.role,tagL:"Case "+(i+1)+" of 5",tagR:L.when,text:L.intro,
+    choices:[{label:"Read the case notes",to:L.id+"log"},onward,MAP]};
+  N[L.id+"log"]={scene:L.scene,outfit:"suit",who:"Case notes",tagL:L.org,tagR:L.where,mark:L.id,
+    text:"What I did at "+L.org+":",list:L.log,choices:[onward,MAP]};
+});
+
+N.fit={scene:"brief",who:"Mayank",tagL:"The pitch",text:"An account executive sits between the client and the creative team. Pick a part of the job and I'll show you my evidence.",
+ choices:[{label:"Understanding the client's brief",to:"f1"},{label:"Turning insight into strategy",to:"f2"},{label:"Working with creative and editorial teams",to:"f3"},{label:"Reading the market, guarding the brand",to:"f4"},MAP]};
+function fitNode(id,scene,text,list){
+  N[id]={scene:scene,who:"Mayank",tagL:"The pitch",mark:id,text:text,list:list,
+   choices:[{label:"See another part of the job",to:"fit"},{label:"Play the career quests",to:"L1"},TALK]};
+}
+fitNode("f1","afaqs","At afaqs! my campaigns start from the client's goals.",
+ ["afaqs!: develop client-centric branded content and promotional campaigns aligned with strategic business goals.","afaqs!: analyse campaign performance and consumer insights to optimise ROI and content effectiveness.","McKinsey & Company Forward Program: structured problem-solving and effective communication."]);
+fitNode("f2","airport","For me, strategy starts with the audience.",
+ ["Adani Airport Holdings: used audience insights and behavioural analysis to align campaigns with consumer needs.","Adani Airport Holdings: developed 360° integrated strategies across digital, print, OOH and broadcast.","In the toolkit: brand positioning, go-to-market strategy, consumer insights and market research."]);
+fitNode("f3","newsroom","I've been the link between teams at two media houses.",
+ ["Jagran New Media: collaborated with editorial and creative teams to keep a consistent brand tone across all assets.","afaqs!: work closely with editorial and creative teams to maintain a strong, consistent brand identity.","Adani Airport Holdings: created content and TVCs to enhance brand perception."]);
+fitNode("f4","hub","I watch the category so the brand stays sharp and consistent.",
+ ["afaqs!: track industry trends and competitor strategies to identify growth opportunities.","Jagran New Media: monitored competitor activity to find new branding and engagement strategies.","Adani Airport Holdings: ensured consistent brand messaging across all consumer touchpoints.","In the toolkit: competitive analysis, category analysis, consumer behaviour analysis."]);
+
+N.brief={scene:"brief",who:"Mayank",tagL:"The brief",text:"A brief lands on the desk. What does your brand need most?",
+ choices:[{label:"One campaign across every channel",to:"b360"},{label:"A social feed people come back to",to:"bsocial"},{label:"Paid and organic working together",to:"bpaid"},{label:"A cause that needs a story",to:"bcause"},MAP]};
+function briefNode(id,scene,text,list,lvl,lvlName){
+  N[id]={scene:scene,who:"Mayank",tagL:"The brief",mark:id,text:text,list:list,
+   choices:[{label:"Visit that level: "+lvlName,to:lvl},{label:"Try another brief",to:"brief"},TALK]};
+}
+briefNode("b360","airport","I've run that quest at Adani Airport Holdings.",
+ ["360° integrated strategies across digital, print, OOH and broadcast.","Consistent brand messaging at every consumer touchpoint.","Content and TVCs built to lift brand perception and service awareness."],"L3","Adani Airport Holdings");
+briefNode("bsocial","newsroom","That was my daily job at Jagran New Media, and it still is at afaqs!.",
+ ["Daily content that follows brand voice and current trends.","Reach and engagement grown by analysing user behaviour and campaign performance.","Competitor tracking to spot new engagement strategies."],"L4","Jagran New Media");
+briefNode("bpaid","afaqs","That is what I lead right now at afaqs!.",
+ ["Organic and paid campaigns across afaqs! platforms.","Client-centric branded content tied to business goals.","Performance and consumer insight analysis to optimise ROI.","In the toolkit: Google Ads, Meta Ads, SEO, SEM."],"L5","afaqs!");
+briefNode("bcause","karuna","Where I started. Karuna The Compassion, then Yo Womaniya.",
+ ["Digital narratives that carry a brand's mission.","Strategies that promote social action and community involvement.","Content calendars and hashtag strategy for a community handle."],"L1","Karuna The Compassion");
+
+N.skills={scene:"skills",who:"Skill check",tagL:"Skill inventory",text:"My partner is ready and five skill sets are loaded. Which one do I send out?",
+ choices:[{label:"Branding and marketing",to:"s1"},{label:"Digital and social media",to:"s2"},{label:"Design and tools",to:"s3"},{label:"AI tools",to:"s4"},{label:"Soft skills",to:"s5"},MAP]};
+function skillNode(id,name,items){
+  N[id]={scene:"skills",who:"Skill check",tagL:name,mark:id,text:name+". Moves learned:",list:items,chips:true,choices:[{label:"Send out another skill set",to:"skills"},{label:"Final level: Start a conversation",to:"contact"},MAP]};
+}
+skillNode("s1","Branding and marketing",["Brand positioning and identity","Integrated marketing strategy (360°)","Consumer insights and market research","Brand communication","Campaign planning and execution","Go-to-market strategy","Competitive analysis","Category analysis","Consumer behaviour analysis","Brand storytelling and copywriting"]);
+skillNode("s2","Digital and social media",["Social media strategy","Performance marketing","Google Ads","Meta Ads","SEO","SEM","Web traffic optimisation","Analytics","Media planning","Campaign optimisation"]);
+skillNode("s3","Design and tools",["Canva","Adobe Photoshop","Illustrator","Meta Business Suite","Google Analytics","MS Office Suite","PPT"]);
+skillNode("s4","AI tools",["ChatGPT","Claude","Gemini","Perplexity","Midjourney","Canva AI","Jasper AI","Copy.ai","Runway ML"]);
+skillNode("s5","Soft skills",["Creativity and visual thinking","Strong communication","Detail-oriented execution","Time and task management","Adaptability and continuous learning","Leadership and team collaboration"]);
+
+N.edu={scene:"edu",outfit:"robe",who:"The academy",tagL:"Training grounds",mark:"edu",text:"Three schools and one certificate. The acceptance letters, delivered by owl:",
+ list:["Master of Journalism and Mass Communication, Guru Jambheshwar University of Science and Technology, 2023 to 2025.","P.G. Diploma in Advertising and Public Relations, Indian Institute of Mass Communication, Delhi, 2022 to 2023.","Bachelor of Journalism and Mass Communication, Amity University, Noida, 2019 to 2022.","McKinsey & Company Forward Program: structured problem-solving, communication, adaptability and leadership."],
+ choices:[{label:"Level 2: Play the career quests",to:"career"},MAP]};
+
+N.contact={scene:"contact",who:"Mayank",tagL:"Final level",mark:"contact",text:"Final level. Why I fit strategy, branding and marketing roles. Message me on LinkedIn:",extra:"contact",
+ list:["I turn consumer insights and market research into brand narratives.","I've planned 360° campaigns across digital, print, OOH and broadcast at Adani Airport Holdings.","I build client-centric branded campaigns tied to business goals at afaqs!.","I keep brand identity consistent by working closely with editorial and creative teams.","I trained for this: Advertising and PR at IIMC Delhi, and the McKinsey Forward Program."],
+ choices:[MAP,{label:"Play again from the start",to:"start"}]};
+
+var TOTAL=["L1","L2","L3","L4","L5","s1","s2","s3","s4","s5","edu","contact"];
+
+/* ---------- State and rendering ---------- */
+var S={role:null,seen:new Set(),node:"start"};
+var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var $=function(id){return document.getElementById(id)};
+var textEl=$("text"),typing=null,fullText="";
+
+var bar=$("xpBar");
+TOTAL.forEach(function(){bar.appendChild(document.createElement("i"))});
+function xp(){
+  var n=S.seen.size;
+  $("xpText").textContent=n+" of "+TOTAL.length;
+  Array.prototype.forEach.call(bar.children,function(el,i){el.className=i<n?"on":""});
+}
+
+function finishTyping(){if(typing){clearInterval(typing);typing=null}textEl.textContent=fullText}
+textEl.addEventListener("click",finishTyping);
+
+function go(id,first){
+  var n=N[id];S.node=id;
+  if(n.mark)S.seen.add(n.mark);
+  xp();
+  $("who").textContent=n.who;
+  $("tagL").textContent=n.tagL||"";
+  $("tagR").textContent=n.tagR||"";
+  fullText=typeof n.text==="function"?n.text(S):n.text;
+  $("live").textContent=fullText;
+  finishTyping();
+  if(!first&&!reduce){
+    var i=0;textEl.textContent="";
+    typing=setInterval(function(){i+=2;textEl.textContent=fullText.slice(0,i);if(i>=fullText.length){clearInterval(typing);typing=null}},16);
+  }
+  var list=$("list");list.textContent="";list.className=n.chips?"chips":"";
+  (n.list||[]).forEach(function(t){var li=document.createElement("li");li.textContent=t;list.appendChild(li)});
+  var ex=$("extra");ex.textContent="";
+  if(n.extra==="contact")ex.appendChild(contactBlock());
+  var box=$("choices");box.textContent="";
+  var cs=typeof n.choices==="function"?n.choices(S):n.choices;
+  cs.forEach(function(c,i){
+    var b=document.createElement("button");b.type="button";
+    var k=document.createElement("kbd");k.textContent=String(i+1);
+    var s=document.createElement("span");s.textContent=c.label;
+    b.appendChild(k);b.appendChild(s);
+    b.addEventListener("click",function(){if(c.role)S.role=c.role;go(c.to)});
+    box.appendChild(b);
+  });
+  if(!first&&box.firstChild)box.firstChild.focus({preventScroll:true});
+  tick=0;draw();
+}
+
+function contactBlock(){
+  var URL="https://www.linkedin.com/in/mayank-s-132670191/";
+  var wrap=document.createElement("div");wrap.style.display="flex";wrap.style.flexDirection="column";wrap.style.gap="10px";
+  var dl=document.createElement("dl");dl.className="contact";
+  var dt=document.createElement("dt");dt.textContent="LinkedIn";var dd=document.createElement("dd");
+  var a=document.createElement("a");a.href=URL;a.target="_blank";a.rel="noopener";a.textContent="linkedin.com/in/mayank-s-132670191";
+  dd.appendChild(a);dl.appendChild(dt);dl.appendChild(dd);wrap.appendChild(dl);
+  var row=document.createElement("div");row.className="row";
+  var btn=document.createElement("button");btn.type="button";btn.className="copy";btn.id="copyLink";btn.textContent="Copy LinkedIn link";
+  var msg=document.createElement("span");msg.id="copied";msg.setAttribute("aria-live","polite");
+  btn.addEventListener("click",function(){
+    var done=function(){msg.textContent="Copied."};
+    var fail=function(){msg.textContent="Copy is blocked here. Select the link above instead."};
+    try{navigator.clipboard.writeText(URL).then(done,fail)}catch(e){fail()}
+  });
+  row.appendChild(btn);row.appendChild(msg);wrap.appendChild(row);
+  return wrap;
+}
+
+document.addEventListener("keydown",function(e){
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  var btns=$("choices").querySelectorAll("button");
+  var n=parseInt(e.key,10);
+  if(n>=1&&n<=btns.length){e.preventDefault();btns[n-1].click();return}
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+    var i=Array.prototype.indexOf.call(btns,document.activeElement);
+    i=e.key==="ArrowDown"?(i+1)%btns.length:(i<=0?btns.length-1:i-1);
+    btns[i].focus();e.preventDefault();
+  }
+});
+
+/* ---------- Pixel scenes (192 x 108) ---------- */
+var ctx=$("cv").getContext("2d"),tick=0;
+var C={night:"#14173a",ink:"#1b1f4b",indigo:"#262b63",paper:"#fdf3d8",gold:"#ffb627",blue:"#2f5fd0",sky:"#7fb2ff",coral:"#ef5d7a",mint:"#6fd3b0",violet:"#5b4fa8",wood:"#c98b4f",grass:"#4fa36a",hill:"#2f7d5b"};
+function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x|0,y|0,w,h)}
+function sprite(rows,x,y,s,pal){
+  for(var j=0;j<rows.length;j++)for(var i=0;i<rows[j].length;i++){var ch=rows[j][i];if(pal[ch])R(x+i*s,y+j*s,s,s,pal[ch])}
+}
+var PLAYER=["....HHHH....","...HHHHHH...","...HSSSSH...","...SESSES...","...SSSSSS...","....SMMS....",".....SS.....","...BBBBBB...","..BBBBBBBB..","..BBBYBBBB..","..SBBBBBBS..","..SBBBBBBS..","...PPPPPP...","...PP..PP...","...PP..PP...","...PP..PP...","..KKK..KKK.."];
+var PPAL={H:"#1a1a2a",S:"#c98b5a",E:"#1b1f4b",M:"#9c6238",B:"#1f6fe0",Y:"#ff8a1f",P:"#1f6fe0",K:"#fdf3d8"};
+var HERO=["....HHHH....","...HHHHHH...","...HSSSSH...","..GLEGGELG..","...SSSSSS...","....SMMS....",".....SS.....","...BBBBBB...","..BBBBBBBB..","..BBBYBBBB..","..SBBBBBBS..","..SBBBBBBS..","...PPPPPP...","...PP..PP...","...PP..PP...","...PP..PP...","..KKK..KKK.."];
+var HPAL={G:"#14173a",L:"#cfe8ff",H:"#2a1a3a",S:"#e0a070",E:"#1b1f4b",M:"#b8744c",B:C.blue,Y:C.gold,P:"#4a4f8f",K:"#14173a"};
+var HEART=[".XX.XX.","XXXXXXX","XXXXXXX",".XXXXX.","..XXX..","...X..."];
+var HSUIT=HERO.slice();HSUIT[7]="...BBWWBB...";HSUIT[8]="..BBBWYBBB..";HSUIT[9]="..BBBBYBBB..";
+var SUITPAL=Object.assign({},HPAL,{B:"#4d5470",W:"#fdf3d8",Y:C.coral,P:"#4d5470",K:"#0b0d1a"});
+var HROBE=HERO.slice();HROBE[13]=HROBE[14]=HROBE[15]="...PPPPPP...";
+var ROBEPAL=Object.assign({},HPAL,{B:"#4a2f6e",P:"#4a2f6e",Y:C.gold,K:"#14173a"});
+var GLYPH={M:["X...X","XX.XX","X.X.X","X...X","X...X"],A:[".X.","X.X","XXX","X.X","X.X"],Y:["X.X","X.X",".X.",".X.",".X."],N:["X..X","XX.X","X.XX","X..X","X..X"],K:["X.X","X.X","XX.","X.X","X.X"]};
+function nameTag(x,y){
+  R(x-4,y-1,32,11,C.paper);R(x-3,y,30,9,C.ink);R(x+11,y+10,2,2,C.paper);
+  var cx=x-1;"MAYANK".split("").forEach(function(ch){var g=GLYPH[ch];sprite(g,cx,y+2,1,{X:C.gold});cx+=g[0].length+1});
+}
+function hero(x){var bob=tick%2,o=N[S.node].outfit;R(x+4,84,16,2,"rgba(0,0,0,.3)");if(S.node==="start")nameTag(x,37+bob);
+  sprite(o==="suit"?HSUIT:o==="robe"?HROBE:HERO,x,50+bob,2,o==="suit"?SUITPAL:o==="robe"?ROBEPAL:HPAL)}
+var CAT=["O.....O","OO...OO","OOOOOOO","OEOOOEO","OOOPOOO",".OOOOO.",".OOOOO.",".OOOOO.",".O.O.O."];
+var ORANGE="#f08a3c",WHITE="#ececf4",GREY="#8f94b8";
+function cat(x,y,col,s){s=s||2;var blink=tick%5===4;sprite(CAT,x,y,s,{O:col,E:blink?col:C.ink,P:C.coral});R(x+6*s,y+7*s,2*s,s,col);R(x+7*s,y+(tick%2?5:6)*s,s,2*s,col)}
+function floor(c,l){R(0,84,192,24,c);R(0,84,192,2,l)}
+
+var SC={};
+SC.hub=function(){
+  R(0,0,192,84,C.indigo);floor("#3b2f5e","#51407c");
+  R(18,16,44,36,C.paper);R(20,18,40,10,C.violet);R(20,28,40,8,"#b85c9e");R(20,36,40,14,C.coral);
+  R(34,34,12,12,C.gold);R(20,44,40,6,C.ink);R(24,40,6,4,C.ink);R(44,38,8,6,C.ink);R(39,18,2,32,C.paper);R(20,33,40,2,C.paper);
+  R(76,18,40,26,"#8a5a3c");R(80,22,8,8,C.gold);R(92,22,8,8,C.mint);R(104,24,8,8,C.coral);R(84,34,8,6,C.paper);R(98,35,10,6,C.sky);
+  R(122,66,56,4,C.wood);R(126,70,4,14,C.wood);R(170,70,4,14,C.wood);
+  R(134,44,30,20,C.ink);R(136,46,26,16,C.sky);
+  for(var i=0;i<5;i++){var h=4+((i*3+tick)%5)*2;R(139+i*5,60-h,3,h,C.blue)}
+  R(147,64,4,2,C.ink);
+  R(8,74,10,10,C.coral);R(10,62,6,12,C.mint);R(6,66,4,6,C.mint);R(16,64,4,6,C.mint);
+  cat(142,26,ORANGE);
+  hero(86);
+};
+SC.brief=function(){
+  SC.hub();
+  var y=20+(tick%2);
+  R(64,y,22,26,C.ink);R(62,y-2,22,26,C.paper);
+  R(65,y+2,16,2,C.coral);R(65,y+7,14,2,C.ink);R(65,y+11,16,2,C.ink);R(65,y+15,10,2,C.ink);
+};
+SC.karuna=function(){
+  R(0,0,192,84,C.sky);R(150,10,14,14,C.gold);
+  var cx=(tick*2)%230-30;R(cx,16,22,6,C.paper);R(cx+4,12,12,4,C.paper);R(cx+90,28,18,5,C.paper);
+  R(0,64,192,20,C.hill);R(20,56,50,8,C.hill);R(30,50,26,6,C.hill);R(110,58,60,6,C.hill);R(124,52,30,6,C.hill);
+  floor(C.grass,"#6fc487");
+  R(30,60,6,24,"#8a5a3c");R(18,38,30,24,C.hill);R(22,32,22,8,C.hill);R(24,42,6,6,C.mint);R(36,50,6,6,C.mint);
+  R(140,62,4,22,"#8a5a3c");R(124,38,36,26,C.paper);R(124,38,36,2,C.ink);R(124,62,36,2,C.ink);R(124,38,2,26,C.ink);R(158,38,2,26,C.ink);
+  sprite(HEART,132,44+(tick%2),3,{X:C.coral});
+  [10,58,70,104,176].forEach(function(x,i){R(x,92+(i%3)*4,3,3,C.gold);R(x+1,95+(i%3)*4,1,3,C.hill)});
+  cat(106,66,WHITE);sprite(HEART,110,55-(tick%2)*2,1,{X:C.coral});
+  hero(80);
+};
+SC.womaniya=function(){
+  R(0,0,192,84,"#5b2a6e");floor("#3b1d4d","#7a3c92");
+  R(26,18,4,28,C.gold);R(38,18,4,28,C.gold);R(20,24,28,4,C.gold);R(20,36,28,4,C.gold);
+  R(120,12,42,74,C.ink);R(123,18,36,60,C.paper);R(136,14,10,2,"#4a4f8f");R(138,80,6,3,"#4a4f8f");
+  var cols=[C.coral,C.mint,C.sky,C.gold,C.violet,C.coral];
+  for(var i=0;i<6;i++){var x=126+(i%2)*16,y=22+((i/2)|0)*18;R(x,y,14,14,cols[i]);if(i===tick%6){R(x,y,14,2,C.ink);R(x,y+12,14,2,C.ink);R(x,y,2,14,C.ink);R(x+12,y,2,14,C.ink)}}
+  sprite(HEART,98,40-(tick%6)*3,2,{X:C.coral});
+  sprite(HEART,170,50-((tick+3)%6)*3,1,{X:C.paper});
+  cat(92,66,ORANGE);R(110,61,6,9,C.ink);R(111,62,4,6,C.sky);if(tick%3===0){R(108,57,10,2,C.paper);R(112,54,2,3,C.paper)}
+  hero(62);
+};
+SC.airport=function(){
+  R(0,0,192,30,C.violet);R(0,30,192,18,"#b85c9e");R(0,48,192,36,"#ef8f6a");
+  R(0,66,192,18,C.hill);R(0,60,60,6,C.hill);R(10,54,36,6,C.hill);R(80,62,70,4,C.hill);R(92,56,40,6,C.hill);
+  R(0,84,192,24,"#3a3f55");R(0,84,192,2,C.paper);
+  for(var i=0;i<8;i++)R(i*26+4,95,14,2,C.paper);
+  R(152,34,8,50,C.paper);R(144,24,24,12,C.ink);R(146,27,20,4,C.gold);R(154,18,4,6,C.coral);
+  R(24,66,3,18,C.ink);R(53,66,3,18,C.ink);R(16,40,48,28,C.ink);R(18,42,44,24,C.paper);
+  R(20,44,12,20,C.blue);R(34,44,12,9,C.gold);R(34,55,12,9,C.coral);R(48,44,12,20,C.mint);
+  var px=(tick*7)%250-40,py=12;
+  R(px,py,24,5,C.paper);R(px+24,py+1,3,3,C.paper);R(px-2,py-5,5,6,C.blue);R(px+8,py+4,9,3,C.blue);
+  for(var w=0;w<4;w++)R(px+6+w*4,py+1,2,2,C.ink);
+  cat(124,66,GREY);R(124,63,14,3,C.blue);R(129,62,4,1,C.gold);R(143,74,10,10,C.coral);R(146,71,4,3,C.ink);R(143,78,10,1,C.ink);
+  hero(92);
+};
+SC.newsroom=function(){
+  R(0,0,192,84,"#1f2a55");floor("#2a2f4f","#4a4f8f");
+  var cols=[C.coral,C.sky,C.gold,C.mint,C.sky,C.mint,C.coral,C.gold];
+  for(var i=0;i<8;i++){
+    var x=12+(i%4)*44,y=8+((i/4)|0)*26;
+    R(x,y,36,20,C.ink);R(x+2,y+2,32,16,cols[i]);
+    var w=6+((i*5+tick*3)%20);R(x+4,y+5,w,2,C.ink);R(x+4,y+9,26-w,2,C.ink);R(x+4,y+13,(w/2)|0,2,C.ink);
+  }
+  if(tick%2)R(182,4,4,4,C.coral);
+  R(10,70,60,4,C.wood);R(14,74,4,10,C.wood);R(62,74,4,10,C.wood);R(22,60,14,10,C.ink);R(24,62,10,6,C.sky);
+  R(122,70,60,4,C.wood);R(126,74,4,10,C.wood);R(174,74,4,10,C.wood);R(150,60,14,10,C.ink);R(152,62,10,6,C.mint);
+  cat(44,52,WHITE);R(40,60,2,10,C.ink);R(39,55,4,6,C.coral);
+  hero(84);
+};
+SC.afaqs=function(){
+  R(0,0,192,84,"#2a2f6b");floor("#3b2f5e","#51407c");
+  R(100,12,78,50,C.paper);R(102,14,74,46,C.ink);
+  for(var g=0;g<4;g++)R(104,22+g*10,70,1,"#2f356f");
+  var pts=[52,48,50,42,44,36,30,24];
+  for(var i=0;i<pts.length;i++){R(106+i*9,pts[i],9,2,C.gold);if(i)R(106+i*9,Math.min(pts[i],pts[i-1]),2,Math.abs(pts[i]-pts[i-1])+2,C.gold)}
+  if(tick%2)R(176-8,21,5,5,C.coral);else R(176-7,22,3,3,C.coral);
+  R(136,62,6,22,C.paper);R(126,82,26,2,C.paper);
+  R(16,34,6,10,C.coral);R(22,31,6,16,C.coral);R(28,28,6,22,C.coral);R(34,25,4,28,C.paper);R(18,44,4,8,C.ink);
+  if(tick%3>0)R(42,33,2,12,C.gold);if(tick%3>1)R(47,29,2,20,C.gold);
+  cat(150,66,ORANGE);R(156,77,2,5,C.gold);for(var q=0;q<6;q++)R(147-q*3,64-q*3,3,2,C.paper);
+  hero(64);
+};
+SC.skills=function(){
+  R(0,0,192,108,"#bfe6ff");R(0,40,192,68,"#a8e08f");
+  for(var g=0;g<9;g++)R(0,44+g*8,192,2,"#b9ea9f");
+  R(116,46,60,8,"#6fbf62");R(122,44,48,12,"#6fbf62");R(122,46,48,6,"#8fd67f");
+  R(10,84,72,10,"#6fbf62");R(16,82,60,14,"#6fbf62");R(16,84,60,8,"#8fd67f");
+  var cy=27+(tick%2);cat(138,cy,C.mint);R(143,cy+1,4,1,C.gold);R(144,cy,2,3,C.gold);
+  if(tick%2){R(130,24,2,2,C.gold);R(162,34,2,2,C.paper);R(158,20,2,2,C.gold)}else{R(134,34,2,2,C.paper);R(166,24,2,2,C.gold)}
+  R(8,8,78,22,C.ink);R(10,10,74,18,C.paper);R(14,14,34,3,C.ink);R(14,21,10,3,C.ink);R(28,21,52,3,"#3a3f7a");R(28,21,46,3,C.mint);
+  R(106,64,78,24,C.ink);R(108,66,74,20,C.paper);R(112,70,40,3,C.ink);R(112,77,10,3,C.ink);R(126,77,52,3,"#3a3f7a");R(126,77,52,3,C.mint);
+  for(var x=0;x<10;x++)R(112+x*7,82,5,2,x<=tick%10?C.blue:"#b9bdf0");
+  hero(36);
+};
+SC.edu=function(){
+  R(0,0,192,108,"#101538");
+  [[8,8],[30,18],[52,6],[84,12],[118,6],[176,34],[186,10],[40,36],[14,50]].forEach(function(p,i){if((i+tick)%3)R(p[0],p[1],2,2,C.paper)});
+  R(158,8,18,18,C.paper);R(162,12,4,4,"#e6d9b5");R(168,18,4,3,"#e6d9b5");
+  R(0,72,192,12,"#1d2a4a");R(40,66,120,8,"#1d2a4a");
+  var W="#2f3566",Rf=C.violet;
+  R(72,46,72,38,W);R(60,30,14,54,W);R(138,22,14,62,W);R(98,34,16,50,W);
+  for(var b=0;b<9;b++)R(72+b*8,43,4,3,W);
+  [[60,30,14],[138,22,14],[98,34,16]].forEach(function(t){for(var k=0;k<4;k++)R(t[0]-1+k*2,t[1]-3-k*3,t[2]+2-k*4,3,Rf)});
+  [[64,38],[64,52],[142,30],[142,46],[142,60],[104,42],[80,54],[90,62],[120,54],[130,64]].forEach(function(p,i){R(p[0],p[1],4,6,(i+tick)%4?C.gold:"#b8862a")});
+  R(101,66,10,18,C.ink);R(103,68,6,16,C.gold);
+  floor("#1b2440","#2f3f6a");
+  [[14,30],[34,22],[52,34],[24,44],[46,48]].forEach(function(p,i){var y=p[1]+((i+tick)%2);R(p[0],y,3,8,C.paper);R(p[0],y-3,3,3,C.gold);R(p[0]+1,y-5,1,2,C.coral)});
+  var ox=190-(tick*6)%240,oy=14+(tick%2)*2;
+  R(ox,oy,7,6,C.paper);R(ox+1,oy+2,1,1,C.ink);R(ox+4,oy+2,1,1,C.ink);R(ox+2,oy+3,2,1,C.gold);
+  if(tick%2){R(ox-4,oy-1,4,3,C.paper);R(ox+7,oy-1,4,3,C.paper)}else{R(ox-4,oy+3,4,3,C.paper);R(ox+7,oy+3,4,3,C.paper)}
+  R(ox+2,oy+6,4,3,"#e6d9b5");
+  cat(164,66,ORANGE);R(162,63,18,3,Rf);R(162,63,18,1,C.gold);R(166,59,10,4,Rf);R(169,55,4,4,Rf);R(170,52,2,3,Rf);
+  hero(26);
+};
+SC.office=function(){
+  R(0,0,192,84,"#1a1f3f");
+  R(4,6,184,66,C.violet);R(4,30,184,16,"#b85c9e");R(4,46,184,26,"#ef8f6a");
+  var B="#14173a";
+  [[8,34,16],[26,22,14],[42,40,18],[62,16,16],[80,36,14],[96,26,20],[118,42,14],[134,18,18],[154,34,14],[170,26,16]].forEach(function(t,i){
+    R(t[0],t[1],t[2],72-t[1],B);
+    for(var y=t[1]+3;y<68;y+=6)for(var x=t[0]+2;x<t[0]+t[2]-2;x+=5)if((x+y+i+((tick/2)|0))%3)R(x,y,2,3,C.gold);
+  });
+  for(var m=0;m<6;m++)R(2+m*37,4,3,70,"#3a3f55");
+  R(2,4,188,3,"#3a3f55");R(2,72,188,3,"#3a3f55");
+  floor("#23283d","#4d5470");
+  R(96,64,80,5,"#5a3a26");R(100,69,72,15,"#472c1c");R(100,69,72,2,"#5a3a26");
+  R(104,60,16,4,C.gold);R(106,61,12,1,C.ink);
+  R(124,58,14,2,C.coral);R(125,60,14,2,C.paper);R(124,62,14,2,C.sky);
+  cat(150,46,GREY);R(156,57,2,5,C.coral);
+  R(180,50,10,34,"#2b2f3a");R(178,46,12,8,"#2b2f3a");
+  hero(40);
+};
+SC.holes=function(){
+  R(0,0,192,26,C.violet);R(0,26,192,14,"#b85c9e");R(0,40,192,22,"#ef8f6a");
+  [[10,6],[34,14],[70,5],[104,12],[178,8],[52,20]].forEach(function(p,i){if((i+tick)%3)R(p[0],p[1],2,2,C.paper)});
+  R(140,40,20,20,C.gold);R(144,36,12,4,C.gold);
+  var cx=(tick*2)%240-30;R(cx,18,20,5,C.paper);R(cx+4,15,10,3,C.paper);
+  R(0,54,70,8,C.hill);R(12,48,40,6,C.hill);R(96,56,96,6,C.hill);R(118,50,50,6,C.hill);
+  R(0,62,192,46,C.grass);R(0,62,192,2,"#6fc487");
+  for(var g=0;g<12;g++)R(6+g*16,70+(g%3)*12,2,3,"#6fc487");
+  var holes=[24,72,120,168];
+  holes.forEach(function(c,i){
+    R(c-13,92,26,8,"#8a5a3c");R(c-11,90,22,12,"#8a5a3c");R(c-10,93,20,6,C.ink);R(c-8,92,16,8,C.ink);
+    var sx=i<2?c-26:c+12;
+    R(sx+6,76,2,18,"#8a5a3c");R(sx,64,14,12,C.ink);R(sx+1,65,12,10,C.paper);
+    if(i===0){R(sx+3,68,8,2,C.ink);R(sx+5,70,4,2,C.ink);R(sx+10,69,1,4,C.gold)}
+    if(i===1){R(sx+5,67,4,1,C.ink);R(sx+3,68,8,5,C.violet);R(sx+6,70,2,1,C.gold)}
+    if(i===2){R(sx+6,67,2,6,C.gold);R(sx+4,69,6,2,C.gold)}
+    if(i===3){R(sx+3,67,8,6,C.blue);R(sx+4,68,2,1,C.paper);R(sx+6,69,2,1,C.paper);R(sx+8,68,2,1,C.paper)}
+  });
+  if(tick%4<2){R(20,85,2,7,C.paper);R(26,85,2,7,C.paper);R(21,87,1,4,C.coral);R(27,87,1,4,C.coral)}
+  sprite(CAT.slice(0,5),161,84+(tick%2),2,{O:ORANGE,E:tick%5===4?ORANGE:C.ink,P:C.coral});
+  R(160,94+(tick%2),16,6,C.ink);
+  hero(86);
+};
+SC.contact=function(){
+  R(0,0,192,84,C.night);
+  [[12,10],[40,22],[66,8],[96,16],[150,12],[178,30],[24,40],[118,34],[168,6],[82,30]].forEach(function(p,i){if((i+tick)%3)R(p[0],p[1],2,2,C.paper)});
+  R(160,14,14,14,C.paper);R(164,14,10,10,C.night);
+  R(0,72,192,12,C.ink);floor("#262b63","#3a3f7a");
+  R(138,50,20,34,C.coral);R(136,46,24,6,C.coral);R(140,42,16,4,C.coral);R(142,58,12,3,C.ink);R(142,66,12,8,C.paper);R(134,84,28,3,C.ink);
+  var y=26+(tick%2)*2;
+  R(96,y,24,16,C.paper);R(96,y,24,2,C.ink);R(96,y+14,24,2,C.ink);R(96,y,2,16,C.ink);R(118,y,2,16,C.ink);
+  R(100,y+4,4,2,C.ink);R(104,y+6,4,2,C.ink);R(108,y+6,4,2,C.ink);R(112,y+4,4,2,C.ink);
+  sprite(HEART,124,y-8,1,{X:C.coral});
+  cat(139,24,WHITE);R(139,21,14,3,C.blue);R(149,23,6,1,C.blue);
+  hero(60);
+};
+SC.cricket=function(){
+  R(0,0,192,30,C.sky);R(0,30,192,28,"#3a3f7a");
+  var cc=[C.gold,C.paper,C.coral,"#1f6fe0"];
+  for(var i=0;i<47;i++)R(3+i*4,33+(i%3)*8+((i+tick)%2),2,3,cc[i%4]);
+  R(10,6,3,26,C.ink);R(3,2,17,6,C.paper);R(176,6,3,26,C.ink);R(169,2,17,6,C.paper);
+  R(0,58,192,3,C.paper);R(0,61,192,47,C.grass);
+  for(var m=0;m<6;m++)R(m*32,61,16,47,"#5bb377");
+  R(118,86,74,12,"#e6d9b5");
+  R(176,68,2,18,C.paper);R(180,68,2,18,C.paper);R(184,68,2,18,C.paper);R(176,67,10,1,C.wood);
+  R(4,84,16,2,"rgba(0,0,0,.3)");sprite(PLAYER,0,50+((tick+1)%2),2,PPAL);
+  R(150,84,16,2,"rgba(0,0,0,.3)");sprite(PLAYER,146,50+(tick%2),2,PPAL);
+  R(110,84,16,2,"rgba(0,0,0,.3)");sprite(PLAYER,106,50,2,PPAL);R(98,70,10,4,"#c98b5a");
+  R(92,18,52,22,C.ink);R(94,20,48,18,C.paper);R(114,40,6,4,C.ink);R(116,38,2,4,C.paper);
+  R(99,23,3,8,C.coral);R(99,33,3,2,C.coral);R(105,23,3,8,C.coral);R(105,33,3,2,C.coral);
+  R(112,24,26,2,C.ink);R(112,29,20,2,C.ink);R(112,34,24,2,C.ink);
+  cat((tick*5)%230-20,88,ORANGE);
+  hero(56);
+};
+
+function draw(){
+  ctx.imageSmoothingEnabled=false;
+  ctx.clearRect(0,0,192,108);
+  (SC[N[S.node].scene]||SC.hub)();
+}
+if(!reduce)setInterval(function(){tick++;draw()},450);
+
+go("start",true);
+})();
+</script>
+</body>
+</html>
